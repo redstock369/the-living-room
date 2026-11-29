@@ -1,0 +1,891 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>The Living Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Comic+Neue:wght@400;700&family=Inter:wght@400;500;600&family=VT323&display=swap">
+<style>
+/* Layout: one dark evening room. Stage on top, synth console under it, transcript last. */
+:root {
+  color-scheme: dark;
+  --bg: #12100e;
+  --panel: #1c1815;
+  --panel-2: #252019;
+  --line: #3a322a;
+  --ink: #f3ead9;
+  --muted: #a99d8d;
+  --amber: #ffb347;
+  --hannah: #7fd1ae;
+  --mark: #8fb4ff;
+  --toby: #ffd34d;
+  --paper: #fffaf0;
+  --paper-ink: #1b1712;
+  --led-off: #2a241d;
+  --led-g: #49e07a;
+  --led-y: #ffc23d;
+  --led-r: #ff4d4d;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-comic: "Comic Neue", "Comic Sans MS", "Chalkboard SE", cursive;
+  --font-synth: "VT323", "Courier New", monospace;
+}
+html { background: var(--bg); }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(26px, 4.2vw, 40px); line-height: 1.05; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 62ch; }
+.cast { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.cast span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); }
+.cast b { font-weight: 600; }
+.c-h { color: var(--hannah); } .c-m { color: var(--mark); } .c-t { color: var(--toby); }
+
+/* Stage */
+.stage { position: relative; height: clamp(380px, 62vh, 640px); border-radius: 14px; overflow: hidden; background: #0d0b0a; border: 1px solid var(--line); touch-action: pan-y; }
+.stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(255, 40, 30, var(--heat-alpha, 0)) 100%); transition: background .6s; }
+.clock { position: absolute; left: 12px; top: 10px; font-family: var(--font-synth); font-size: 20px; color: var(--muted); letter-spacing: .04em; pointer-events: none; }
+.hint { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.bubble {
+  position: absolute; left: 0; top: 0; max-width: min(42%, 310px); min-width: 120px; padding: 9px 13px 10px; pointer-events: none;
+  background: var(--paper); color: var(--paper-ink); font-family: var(--font-comic); font-size: 16px; line-height: 1.25; font-weight: 700;
+  border: 3px solid var(--paper-ink); border-radius: 18px; box-shadow: 4px 4px 0 rgba(0,0,0,.45);
+  transform: translate(-50%, -100%); transition: opacity .35s, border-color .3s; will-change: left, top;
+}
+.bubble::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -14px; width: 18px; height: 16px; background: var(--paper); border: 3px solid var(--paper-ink); border-top: 0; border-left: 0; transform: translateX(-50%) skewX(-28deg) rotate(36deg); }
+.bubble .who { display: block; font-family: var(--font-body); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+.bubble[data-who="Hannah"] .who { color: #1f7a57; } .bubble[data-who="Mark"] .who { color: #2f58b5; } .bubble[data-who="Toby"] .who { color: #a26b00; }
+.bubble p { margin: 0; min-height: 1.25em; }
+.bubble.idle { opacity: .62; }
+.bubble.empty { opacity: 0; }
+.bubble.speaking { z-index: 3; }
+.bubble.l3 { border-color: #c45a00; }
+.bubble.l4 { border-color: #d81e1e; font-size: 17px; animation: jitter .14s steps(2) infinite; }
+.bubble.l4::after { border-color: #d81e1e; }
+.bubble[data-who="Toby"] { font-size: 15px; }
+@keyframes jitter { 0% { transform: translate(-50%, -100%) rotate(-.6deg); } 100% { transform: translate(calc(-50% + 1.5px), calc(-100% - 1px)) rotate(.7deg); } }
+
+/* Console */
+.console { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.c-label { font-family: var(--font-synth); font-size: 18px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
+.meters { display: grid; gap: 10px; }
+.mrow { display: grid; grid-template-columns: 70px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
+.mrow .name { font-family: var(--font-synth); font-size: 20px; letter-spacing: .06em; }
+.mrow .val { font-family: var(--font-synth); font-size: 24px; text-align: right; font-variant-numeric: tabular-nums; }
+.leds { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 3px; height: 22px; padding: 4px; background: #0b0908; border-radius: 6px; border: 1px solid #000; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+.leds i { border-radius: 2px; background: var(--led-off); transition: background .06s, box-shadow .06s; }
+.leds i.on.g { background: var(--led-g); box-shadow: 0 0 6px var(--led-g); }
+.leds i.on.y { background: var(--led-y); box-shadow: 0 0 6px var(--led-y); }
+.leds i.on.r { background: var(--led-r); box-shadow: 0 0 8px var(--led-r); }
+.leds i.peak { background: var(--ink); box-shadow: 0 0 6px var(--ink); }
+.scale { display: grid; grid-template-columns: 70px minmax(0,1fr) 44px; gap: 10px; font-family: var(--font-synth); font-size: 15px; color: var(--muted); }
+.scale div { display: flex; justify-content: space-between; }
+.status { font-family: var(--font-synth); font-size: 26px; letter-spacing: .1em; }
+.right { display: grid; gap: 14px; align-content: start; }
+.slider-box { display: grid; gap: 6px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--led-g) 0%, var(--led-g) 55%, var(--led-y) 75%, var(--led-r) 100%); box-shadow: inset 0 1px 3px rgba(0,0,0,.6); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 6px; background: linear-gradient(90deg, var(--led-g) 0%, var(--led-g) 55%, var(--led-y) 75%, var(--led-r) 100%); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 34px; margin-top: -12px; border-radius: 5px; background: linear-gradient(180deg, #e9e2d4, #9b9284); border: 2px solid #111; box-shadow: 0 3px 0 #000; }
+input[type=range]::-moz-range-thumb { width: 22px; height: 30px; border-radius: 5px; background: linear-gradient(180deg, #e9e2d4, #9b9284); border: 2px solid #111; }
+input[type=range]:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: 6px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+button { font: 600 14px var(--font-body); color: var(--ink); background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--amber); color: #201505; border-color: var(--amber); }
+.note { font-size: 13px; color: var(--muted); margin: 0; min-height: 1.4em; }
+.speed { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.speed button { border: 0; border-radius: 0; padding: 9px 10px; }
+.speed button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+
+/* Transcript + facts */
+.lower { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.panel h2 { font-family: var(--font-display); font-size: 18px; margin: 0 0 8px; font-weight: 700; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; display: grid; gap: 6px; font-size: 14px; }
+#log li { display: grid; grid-template-columns: 62px minmax(0,1fr) 30px; gap: 8px; }
+#log .w { font-weight: 600; }
+#log .h { font-family: var(--font-synth); font-size: 17px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+#log li.int { background: rgba(255, 211, 77, .08); border-radius: 6px; }
+.facts p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.facts p b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .console, .lower { grid-template-columns: minmax(0, 1fr); }
+  .bubble { font-size: 13.5px; max-width: 46%; min-width: 96px; padding: 7px 10px 8px; border-width: 2.5px; }
+  .bubble.l4 { font-size: 14px; }
+  .mrow, .scale { grid-template-columns: 58px minmax(0,1fr) 36px; }
+  .leds { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .bubble.l4 { animation: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>The Living Room</h1>
+      <p class="sub">Tuesday night. Hannah just got back from the doctor. The conversation never ends on its own; only Toby can bring it back down.</p>
+    </div>
+    <div class="cast">
+      <span><b class="c-h">Hannah</b> 34</span>
+      <span><b class="c-m">Mark</b> 36</span>
+      <span><b class="c-t">Toby</b> 6</span>
+      <span>together 7 years</span>
+    </div>
+  </header>
+
+  <section class="stage" id="stage" aria-label="3D living room with Hannah, Mark and Toby">
+    <div class="vignette" id="vignette"></div>
+    <div class="clock" id="clock">TUE 21:40</div>
+    <div class="bubble empty" id="b-Hannah" data-who="Hannah" aria-live="polite"><span class="who">Hannah</span><p></p></div>
+    <div class="bubble empty" id="b-Mark" data-who="Mark" aria-live="polite"><span class="who">Mark</span><p></p></div>
+    <div class="bubble empty" id="b-Toby" data-who="Toby" aria-live="polite"><span class="who">Toby</span><p></p></div>
+    <div class="hint">Drag to turn the room</div>
+  </section>
+
+  <section class="console" aria-label="Emotional load console">
+    <div class="meters">
+      <div class="c-label"><span>Emotional load</span><span class="status" id="status">CALM</span></div>
+      <div class="mrow"><span class="name c-h">HANNAH</span><div class="leds" id="led-h"></div><span class="val" id="v-h">0</span></div>
+      <div class="mrow"><span class="name c-m">MARK</span><div class="leds" id="led-m"></div><span class="val" id="v-m">0</span></div>
+      <div class="mrow"><span class="name">ROOM</span><div class="leds" id="led-r"></div><span class="val" id="v-r">0</span></div>
+      <div class="scale"><span></span><div><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div><span></span></div>
+    </div>
+    <div class="right">
+      <div class="slider-box">
+        <label class="c-label" for="heat"><span>Heat</span><span id="heat-num">10</span></label>
+        <input type="range" id="heat" min="0" max="100" step="1" value="10" aria-describedby="heat-help">
+        <p class="note" id="heat-help">Drag to set how heated it is. Past about 85, Toby steps in.</p>
+      </div>
+      <div class="buttons">
+        <button id="play" class="primary">Pause</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button data-s="0.7" aria-pressed="false">Slow</button>
+          <button data-s="1" aria-pressed="true">Normal</button>
+          <button data-s="1.6" aria-pressed="false">Fast</button>
+        </div>
+        <button id="toby">Toby speaks</button>
+        <button id="voices" hidden aria-pressed="false">Turn voices on</button>
+      </div>
+      <div class="buttons">
+        <button id="claude" hidden>Write the next scene with Claude</button>
+        <button id="cancel" hidden>Cancel</button>
+      </div>
+      <p class="note" id="note">Improvising from Hannah and Mark's usual lines.</p>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="panel">
+      <h2>What has been said</h2>
+      <ol id="log"></ol>
+    </div>
+    <div class="panel facts">
+      <h2>The situation</h2>
+      <p><b>The diagnosis.</b> Genital herpes (HSV-2). It can stay silent for years and flare when the immune system is low. Hannah had the flu last month.</p>
+      <p><b>Who had it first?</b> No test can say. Mark has no symptoms and has not been tested yet. He could carry it without knowing, or not have it at all.</p>
+      <p><b>What helps.</b> Daily antivirals and condoms lower the chance of passing it on. Many couples live with it.</p>
+      <p>Fiction. Hannah, Mark and Toby are invented characters.</p>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+"use strict";
+
+/* ---------------- Dialogue ---------------- */
+const BANK = {
+  Hannah: [
+    ["I didn't want to say it over text. I wanted us to sit down for this.",
+     "Dr. Patel said it can sleep in your body for years. Years, Mark.",
+     "I've been so run down since the flu. That's when it showed up.",
+     "I'm not accusing you of anything. I just need you to know.",
+     "She said you should get tested too, even if you feel fine.",
+     "I feel dirty. I know that's stupid, but I do.",
+     "Can you say something? You're staring at the floor.",
+     "I looked it up. Most people who carry it never even know."],
+    ["Why are you looking at me like that?",
+     "I'm the one with the sores, Mark. Maybe a little sympathy?",
+     "You went very quiet very fast.",
+     "I'm telling you what the doctor told me. Don't turn it into a trial.",
+     "So that's your first question? Who I've been with?",
+     "You could have had it for ten years and never had a single symptom.",
+     "I'm not the one who spent four days in Lisbon with half the sales team.",
+     "Do you hear how you sound right now?"],
+    ["Seven years, and the first thing you do is count my sins.",
+     "Don't you dare make this about trust. I've never given you a reason.",
+     "Funny how you remember every guy I ever texted but not my birthday.",
+     "You want someone to blame? Try a mirror.",
+     "You think I wanted this? You think I went looking for it?",
+     "Oh, so now it's your body and my disease.",
+     "Stop lowering your voice like I'm the hysterical one.",
+     "I asked for one thing tonight. To not be alone with this."],
+    ["You're a coward. You've always been a coward when things get real.",
+     "Don't touch me. Don't pretend to comfort me now.",
+     "Your mother was right about one thing. You never grew up.",
+     "I'm done covering for you in front of everyone.",
+     "Worried about catching it? Relax. I wouldn't sleep with you anyway.",
+     "You don't get to call me a liar in my own house.",
+     "Maybe Claire from accounting knows where it came from.",
+     "Every time something goes wrong it's my fault. Every single time!"],
+    ["GET OUT OF MY FACE, MARK!",
+     "YOU ARE PATHETIC! DO YOU KNOW THAT? PATHETIC!",
+     "SAY IT! SAY YOU THINK I CHEATED! SAY IT!",
+     "I HATE THE WAY YOU'RE LOOKING AT ME RIGHT NOW!",
+     "DON'T YOU EVER CALL ME DIRTY AGAIN!",
+     "YOU WANT TO LEAVE? THERE'S THE DOOR!",
+     "I'M SICK, MARK! I'M SICK AND YOU'RE YELLING AT ME!",
+     "YOU SELFISH, SPINELESS... UNBELIEVABLE!"]
+  ],
+  Mark: [
+    ["Okay. Okay. Just give me a second.",
+     "Herpes. Like, actual herpes?",
+     "Are you okay? Does it hurt?",
+     "I'm not angry. I'm trying to understand it.",
+     "So what happens now? Is there medicine for it?",
+     "I feel completely fine. I've never had anything.",
+     "I'll book the test. I'll do it this week.",
+     "This is a lot to take in on a Tuesday night."],
+    ["I'm asking how it works. Am I not allowed to ask questions?",
+     "Years? How convenient that nobody can ever know.",
+     "I've never had a single symptom in my life, Hannah.",
+     "Lisbon? Seriously? That was two years ago and nothing happened.",
+     "So what do we do, never touch each other again?",
+     "I'm not making it a trial. I'm trying to protect myself.",
+     "You could have told me the moment you suspected something.",
+     "Why did you wait three days to tell me?"],
+    ["Well, it came from somewhere, didn't it?",
+     "Don't twist this. You're the one who has it, not me.",
+     "Every time I ask a question you turn it into an attack.",
+     "What about your trainer? The one who just helps with your form?",
+     "I'm supposed to shrug and get infected?",
+     "Seven years and I find out about this from a lab result.",
+     "Keep your voice down. Toby is right there.",
+     "I'm not counting anything. I'm scared, alright?"],
+    ["You know what? I don't believe you. I don't.",
+     "You're unbelievable. You make everything about you.",
+     "Leave my mother out of this.",
+     "At least I don't need a doctor to tell me what I've been up to.",
+     "I'm done tiptoeing around your moods.",
+     "You treat me like an idiot every single day.",
+     "Claire? Really? You're losing it, Hannah.",
+     "Maybe you should have thought about this before."],
+    ["STOP SCREAMING AT ME!",
+     "YOU'RE A LIAR, HANNAH! YOU'VE ALWAYS BEEN A LIAR!",
+     "OH, HERE WE GO! THE VICTIM AGAIN!",
+     "I SHOULD HAVE LISTENED TO EVERYONE WHO WARNED ME ABOUT YOU!",
+     "YOU WANT ME GONE? FINE! FINE!",
+     "DON'T YOU POINT YOUR FINGER AT ME!",
+     "I'M SO SICK OF THIS! SO SICK OF YOU!",
+     "I DIDN'T BRING THIS INTO THIS HOUSE, YOU DID!"]
+  ]
+};
+const TOBY_STOP = [
+  "Stop it! Stop yelling! You're scaring Bunny.",
+  "Mommy, Daddy... I drew our family. Everybody's smiling. See?",
+  "Is Mommy sick? Are you gonna die, Mommy?",
+  "Max's mommy and daddy yelled like this and then his daddy moved away.",
+  "My tummy hurts when you shout.",
+  "You said we use inside voices. You're not using inside voices.",
+  "Can you both stop? I'll give you my purple crayon.",
+  "Why are you mad at Mommy, Daddy? She didn't break anything.",
+  "I don't like it. I'm putting my hands on my ears.",
+  "Mrs. Lee says when we're angry we take three big breaths. Like this.",
+  "Daddy, your face is red like the fire truck.",
+  "If you're sad you can have a hug. Hugs fix things."
+];
+const TOBY_SMALL = [
+  "Mommy, how do you draw a horse?",
+  "Do sharks have belly buttons?",
+  "I'm drawing a dinosaur that's also a rocket.",
+  "Can I have juice?",
+  "Daddy, where does the sun go at night?",
+  "Look! I did the sky without going outside the lines."
+];
+const REPAIR = {
+  Hannah: [
+    "Hey, baby. We're okay. Mommy and Daddy were just talking too loud.",
+    "He's right. I'm sorry. I don't want to do this in front of him.",
+    "Nobody can tell when it started. Not me, not you, not the doctor. That's just the fact.",
+    "I'm scared, Mark. That's all this is. I'm scared.",
+    "Let's both get tested and listen to what the doctor actually says.",
+    "We're not going anywhere, sweetheart. Nobody's going anywhere.",
+    "There are pills that keep it quiet. She said lots of couples live with this.",
+    "I said horrible things. I didn't mean the coward part."
+  ],
+  Mark: [
+    "Come here, buddy. Nobody's going anywhere. I promise.",
+    "You're right, Tobes. Three big breaths. Let's do it together.",
+    "I'm sorry. I shouldn't have called you a liar.",
+    "Okay. Facts. Nobody can know who had it first. I get that.",
+    "I'll go to the clinic with you. We'll ask our questions together.",
+    "Condoms for a while, you take the medicine, and we see. That's a plan.",
+    "I panicked. I hear the word virus and my brain goes to the worst.",
+    "Mommy's not going to die, buddy. The doctor is helping her."
+  ]
+};
+const OPENING = [
+  ["Hannah", "Mark, can you put your phone down for a minute? Dr. Patel called with my results.", 12],
+  ["Mark", "Okay. What did she say?", 14],
+  ["Hannah", "It's herpes. Genital herpes. HSV-2.", 18],
+  ["Mark", "Wait. What? Since when?", 23],
+  ["Hannah", "She says it can hide for years and come out when your immune system drops. Like after my flu.", 25]
+];
+const LEVEL_NAMES = ["CALM", "TENSE", "HEATED", "HOSTILE", "SHOUTING"];
+const level = h => h < 25 ? 0 : h < 45 ? 1 : h < 65 ? 2 : h < 82 ? 3 : 4;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const used = {};
+function pick(arr, key) {
+  const u = used[key] || (used[key] = new Set());
+  if (u.size >= arr.length) u.clear();
+  const free = arr.filter((_, i) => !u.has(i));
+  const i = arr.indexOf(free[Math.floor(Math.random() * free.length)]);
+  u.add(i);
+  return arr[i];
+}
+
+const S = {
+  heat: 10, queue: OPENING.map(([who, text, heat]) => ({ who, text, heat })), lastAdult: null, lastWho: null,
+  repairLeft: 0, interruptAt: rnd(82, 94), playing: true, speed: 1, timer: null, log: [], source: "local",
+  load: { Hannah: 8, Mark: 8 }, dragging: false
+};
+
+function nextLine() {
+  if (S.forced) { const f = S.forced; S.forced = null; return f; }
+  if (S.queue.length) {
+    const q = S.queue.shift();
+    if (typeof q.heat === "number") S.heat = clamp(q.heat, 0, 100);
+    if (q.who !== "Toby") S.lastAdult = q.who;
+    if (!S.queue.length && S.source === "claude") { S.source = "local"; setNote("Claude's scene is over. Back to improvised lines."); }
+    return { who: q.who, text: q.text, interrupt: q.who === "Toby" && q.heat !== undefined && q.heat < 40 };
+  }
+  if (S.heat >= S.interruptAt) return tobyInterrupts();
+  if (S.repairLeft > 0) {
+    S.repairLeft--;
+    const who = S.lastAdult === "Hannah" ? "Mark" : "Hannah";
+    S.lastAdult = who;
+    S.heat = clamp(S.heat + rnd(0, 2.5), 0, 100);
+    return { who, text: pick(REPAIR[who], "rep" + who) };
+  }
+  const lv = level(S.heat);
+  if (lv >= 1 && lv <= 3 && S.lastWho !== "Toby" && Math.random() < 0.08) {
+    return { who: "Toby", text: pick(TOBY_SMALL, "small") };
+  }
+  let who;
+  if (!S.lastAdult) who = "Hannah";
+  else who = Math.random() < 0.18 ? S.lastAdult : (S.lastAdult === "Hannah" ? "Mark" : "Hannah");
+  S.lastAdult = who;
+  S.heat = clamp(S.heat + rnd(2.2, 5.6), 0, 100);
+  return { who, text: pick(BANK[who][level(S.heat)], who + level(S.heat)) };
+}
+function tobyInterrupts() {
+  const text = pick(TOBY_STOP, "stop");
+  S.pendingDrop = rnd(20, 34);
+  S.repairLeft = 2 + Math.floor(Math.random() * 3);
+  S.interruptAt = rnd(82, 94);
+  return { who: "Toby", text, interrupt: true };
+}
+
+/* ---------------- UI refs ---------------- */
+const $ = id => document.getElementById(id);
+const bubbles = { Hannah: $("b-Hannah"), Mark: $("b-Mark"), Toby: $("b-Toby") };
+const typing = { who: null, text: "", start: 0 };
+const slider = $("heat"), heatNum = $("heat-num"), note = $("note");
+function setNote(t) { note.textContent = t; }
+
+function say(line) {
+  const lv = level(S.heat);
+  for (const k in bubbles) {
+    const b = bubbles[k];
+    b.classList.remove("speaking");
+    if (!b.classList.contains("empty")) b.classList.add("idle");
+  }
+  const b = bubbles[line.who];
+  b.classList.remove("empty", "idle", "l3", "l4");
+  b.classList.add("speaking");
+  if (line.who !== "Toby" && lv >= 3) b.classList.add("l" + lv);
+  b.querySelector("p").textContent = "";
+  typing.who = line.who; typing.text = line.text; typing.start = performance.now();
+  S.lastWho = line.who;
+
+  // per-person load
+  if (line.who === "Toby") {
+    S.load.Hannah = Math.max(0, S.load.Hannah - 6); S.load.Mark = Math.max(0, S.load.Mark - 6);
+  } else {
+    const other = line.who === "Hannah" ? "Mark" : "Hannah";
+    S.load[line.who] = clamp(S.heat + rnd(0, 7), 0, 100);
+    S.load[other] = clamp(S.heat - rnd(3, 10), 0, 100);
+  }
+  addLog(line);
+  if (S.pendingDrop !== undefined) {
+    const drop = S.pendingDrop; S.pendingDrop = undefined;
+    setTimeout(() => { S.heat = drop; S.load.Hannah = drop + rnd(0, 6); S.load.Mark = drop + rnd(0, 6); syncSlider(); }, 1400 / S.speed);
+  }
+  syncSlider();
+  character[line.who] && (speakingWho = line.who);
+}
+function addLog(line) {
+  const li = document.createElement("li");
+  if (line.who === "Toby" && line.interrupt) li.className = "int";
+  const w = document.createElement("span"); w.className = "w " + (line.who === "Hannah" ? "c-h" : line.who === "Mark" ? "c-m" : "c-t"); w.textContent = line.who;
+  const t = document.createElement("span"); t.textContent = line.text;
+  const h = document.createElement("span"); h.className = "h"; h.textContent = Math.round(S.heat);
+  li.append(w, t, h);
+  const log = $("log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.append(li);
+  while (log.children.length > 300) log.firstChild.remove();
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  S.log.push({ who: line.who, text: line.text, heat: Math.round(S.heat) });
+  if (S.log.length > 60) S.log.shift();
+}
+function syncSlider() {
+  if (!S.dragging) slider.value = Math.round(S.heat);
+  heatNum.textContent = Math.round(S.heat);
+}
+
+let stepToken = 0;
+function step() {
+  clearTimeout(S.timer);
+  if (!S.playing) return;
+  const my = ++stepToken;
+  const line = nextLine();
+  say(line);
+  const dur = (1500 + line.text.length * 48 + (line.who === "Toby" ? 900 : 0)) / S.speed;
+  if (voiceOn && voice.kind) {
+    const t0 = performance.now();
+    voice.speak(line).then(ok => {
+      if (my !== stepToken || !S.playing) return;
+      S.timer = setTimeout(step, ok ? 380 / S.speed : Math.max(0, dur - (performance.now() - t0)));
+    });
+  } else S.timer = setTimeout(step, dur);
+}
+
+/* ---------------- Voices ---------------- */
+let voiceOn = false;
+const voice = { kind: null, tts: null, web: {}, speak: () => Promise.resolve(false), stop() {} };
+function spoken(text) {
+  if (text !== text.toUpperCase()) return text;
+  return text.toLowerCase()
+    .replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase())
+    .replace(/\bi(?=\b|')/g, "I")
+    .replace(/\b(mark|hannah|toby)\b/g, m => m[0].toUpperCase() + m.slice(1));
+}
+function rateFor(line) {
+  const lv = level(S.heat);
+  return clamp(S.speed * (line.who === "Toby" ? 1.08 : 1 + lv * 0.06), 0.7, 1.5);
+}
+function voicesOff(msg) {
+  voiceOn = false; const b = $("voices");
+  b.textContent = "Turn voices on"; b.setAttribute("aria-pressed", "false");
+  if (msg) setNote(msg);
+}
+function useClaudeVoices(t) {
+  const V = { Hannah: "airy", Mark: "rounded", Toby: "glassy" };
+  voice.kind = "claude"; voice.tts = t;
+  voice.speak = line => t.speak(spoken(line.text), { voice: V[line.who], rate: rateFor(line), language: "en" }).then(() => true, e => {
+    const c = e && e.code;
+    if (c === "not_granted") { voicesOff("Voices are turned off for this page."); $("voices").hidden = true; }
+    else if (c === "rate_limited") setNote("Voices are busy. Text only for a moment.");
+    return false;
+  });
+  voice.stop = () => { try { t.stop(); } catch (e) {} };
+}
+function useWebVoices() {
+  const ss = window.speechSynthesis;
+  if (!ss || typeof SpeechSynthesisUtterance === "undefined") return false;
+  const pickVoices = () => {
+    const en = ss.getVoices().filter(v => /^en/i.test(v.lang));
+    const fem = en.filter(v => /female|samantha|zira|aria|jenny|libby|sonia|susan|victoria|karen|moira|tessa|fiona|serena|hazel/i.test(v.name));
+    const mal = en.filter(v => /male|daniel|david|guy|ryan|alex|fred|george|james|tom|aaron|arthur|oliver|mark/i.test(v.name) && !/female/i.test(v.name));
+    voice.web = { Hannah: fem[0] || en[0], Mark: mal[0] || en[1] || en[0], Toby: fem[1] || fem[0] || en[0] };
+  };
+  pickVoices(); ss.addEventListener && ss.addEventListener("voiceschanged", pickVoices);
+  const P = { Hannah: 1.08, Mark: 0.78, Toby: 1.7 };
+  voice.kind = "web";
+  voice.speak = line => new Promise(res => {
+    const u = new SpeechSynthesisUtterance(spoken(line.text));
+    if (voice.web[line.who]) u.voice = voice.web[line.who];
+    u.lang = "en-US"; u.pitch = P[line.who]; u.rate = rateFor(line);
+    u.volume = line.who === "Toby" ? 0.9 : clamp(0.75 + S.heat / 400, 0, 1);
+    let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
+    u.onend = () => fin(true); u.onerror = () => fin(false);
+    setTimeout(() => fin(true), 4000 + line.text.length * 140);
+    ss.speak(u);
+  });
+  voice.stop = () => ss.cancel();
+  return true;
+}
+(async () => {
+  let t = null;
+  try { t = window.claude ? await window.claude.use("tts") : null; } catch (e) { t = null; }
+  if (t) useClaudeVoices(t); else useWebVoices();
+  if (voice.kind) $("voices").hidden = false;
+})();
+$("voices").addEventListener("click", () => {
+  if (!voice.kind) return;
+  if (voiceOn) { voicesOff("Voices off. Text only."); stepToken++; voice.stop(); if (S.playing) S.timer = setTimeout(step, 500); return; }
+  voiceOn = true; const b = $("voices");
+  b.textContent = "Turn voices off"; b.setAttribute("aria-pressed", "true");
+  setNote("Voices on. Each line is spoken before the next one starts.");
+});
+
+slider.addEventListener("pointerdown", () => { S.dragging = true; });
+window.addEventListener("pointerup", () => { S.dragging = false; });
+slider.addEventListener("input", () => {
+  S.heat = Number(slider.value); heatNum.textContent = slider.value;
+  S.load.Hannah = clamp(S.heat + rnd(-4, 4), 0, 100); S.load.Mark = clamp(S.heat + rnd(-4, 4), 0, 100);
+  if (S.queue.length && S.source === "claude") { S.queue = []; S.source = "local"; setNote("You changed the heat, so Claude's scene was dropped. Improvising again."); }
+  if (S.heat < 40) S.repairLeft = 0;
+});
+$("play").addEventListener("click", () => {
+  S.playing = !S.playing;
+  $("play").textContent = S.playing ? "Pause" : "Play";
+  if (S.playing) step(); else { clearTimeout(S.timer); stepToken++; voice.stop(); }
+});
+document.querySelectorAll(".speed button").forEach(b => b.addEventListener("click", () => {
+  S.speed = Number(b.dataset.s);
+  document.querySelectorAll(".speed button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+}));
+$("toby").addEventListener("click", () => {
+  S.queue = S.source === "claude" ? S.queue : [];
+  S.forced = S.heat >= 45 ? tobyInterrupts() : { who: "Toby", text: pick(TOBY_SMALL, "small") };
+  stepToken++; voice.stop();
+  if (S.playing) step(); else { const l = S.forced; S.forced = null; say(l); }
+});
+
+/* ---------------- Claude writes scenes (optional) ---------------- */
+let sample = null, ctl = null;
+(async () => {
+  try { sample = window.claude ? await window.claude.use("sample") : null; } catch (e) { sample = null; }
+  if (sample) $("claude").hidden = false;
+})();
+function scenePrompt() {
+  const convo = S.log.slice(-16).map(l => `${l.who} [load ${l.heat}]: ${l.text}`).join("\n");
+  return `You write the next part of an ongoing, realistic domestic argument for an interactive drama. This is fiction. All dialogue in English.
+
+Characters: Hannah (34) and Mark (36), together 7 years. Their son Toby (6) sits on the living-room rug between their two sofas, drawing with crayons. Toby hates it when they argue.
+
+Situation: today Hannah's doctor confirmed genital herpes (HSV-2). It can stay dormant for years and flared because her immune system was low after a flu. Mark has no symptoms and has not been tested. Medically nobody can tell who had it first or who brought it into the relationship, so neither can prove the other was unfaithful, and Mark is afraid of catching it from her.
+
+Rules:
+- Current emotional load is ${Math.round(S.heat)}/100 (0 calm, 100 screaming).
+- Raise the load gradually, about 3 to 6 points per adult line. As it rises, add sarcasm, old grievances, accusations and personal insults. Write shouted lines in CAPITALS only above 85.
+- Keep it realistic: no physical violence, no slurs, no threats of harm.
+- When the load reaches about 85 to 95, Toby interrupts with something a real six-year-old would say. Right after his line the load drops to 20-35, and the parents become calmer and more objective for 2 to 4 lines before the tension builds again.
+- Toby may also say small unrelated things now and then, which the parents ignore.
+- Each line at most 22 words. Continue naturally from the conversation so far. Never repeat an earlier line.
+
+Conversation so far (latest last):
+${convo}
+
+Reply with only a JSON array of 12 objects like {"who":"Hannah","line":"...","load":42}. "who" is "Hannah", "Mark" or "Toby". "load" is the emotional load after that line.`;
+}
+$("claude").addEventListener("click", async () => {
+  if (!sample) return;
+  ctl = new AbortController();
+  $("claude").disabled = true; $("cancel").hidden = false;
+  setNote("Claude is writing the next scene. The improvised lines keep going meanwhile.");
+  try {
+    const arr = await sample.json(scenePrompt(), { signal: ctl.signal, cache: false });
+    const lines = (Array.isArray(arr) ? arr : []).filter(x => x && ["Hannah", "Mark", "Toby"].includes(x.who) && typeof x.line === "string" && x.line.trim())
+      .map(x => ({ who: x.who, text: x.line.trim().slice(0, 220), heat: Number.isFinite(Number(x.load)) ? clamp(Number(x.load), 0, 100) : undefined }));
+    if (!lines.length) { setNote("Claude's reply had no usable lines. Try again."); }
+    else { S.queue = lines; S.source = "claude"; S.repairLeft = 0; setNote(`Playing a ${lines.length}-line scene written by Claude.`); }
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "cancelled") setNote("Cancelled. Improvising again.");
+    else if (["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(code)) { $("claude").hidden = true; setNote("Claude isn't available here. The improvised lines keep going."); }
+    else if (code === "rate_limited") setNote("Too many requests right now. Try again in a minute.");
+    else if (code === "invalid_json") setNote("Claude's reply couldn't be read. Try again.");
+    else if (code === "refused") setNote("Claude declined this scene. The improvised lines keep going.");
+    else setNote("Couldn't reach Claude. Try again.");
+  } finally {
+    $("claude").disabled = false; $("cancel").hidden = true;
+  }
+});
+$("cancel").addEventListener("click", () => ctl && ctl.abort());
+
+/* ---------------- Synth meter ---------------- */
+function buildLeds(el) {
+  const n = getComputedStyle(el).gridTemplateColumns.split(" ").length;
+  el.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const f = i / n, d = document.createElement("i");
+    d.className = f < 0.6 ? "g" : f < 0.82 ? "y" : "r";
+    el.append(d);
+  }
+  return { el, leds: [...el.children], disp: 0, peak: 0, peakT: 0 };
+}
+let meters = {};
+function setupMeters() { meters = { h: buildLeds($("led-h")), m: buildLeds($("led-m")), r: buildLeds($("led-r")) }; }
+setupMeters();
+let mq = matchMedia("(max-width: 760px)"); mq.addEventListener && mq.addEventListener("change", setupMeters);
+function drawMeter(m, target, now, valEl) {
+  const jitter = target > 5 ? (Math.random() - 0.5) * (2 + target * 0.06) : 0;
+  m.disp += ((target + jitter) - m.disp) * 0.18;
+  const v = clamp(m.disp, 0, 100), n = m.leds.length, lit = Math.round(v / 100 * n);
+  if (lit >= m.peak || now - m.peakT > 1200) { m.peak = lit; m.peakT = now; }
+  for (let i = 0; i < n; i++) {
+    const L = m.leds[i];
+    L.classList.toggle("on", i < lit);
+    L.classList.toggle("peak", i === m.peak - 1 && i >= lit - 1 && m.peak > lit);
+  }
+  valEl.textContent = Math.round(v);
+}
+
+/* ---------------- 3D room ---------------- */
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14100d);
+scene.fog = new THREE.Fog(0x14100d, 11, 20);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+const target = new THREE.Vector3(0, 0.75, 0);
+
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
+function box(w, h, d, m, x, y, z, parent) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; (parent || scene).add(b); return b; }
+function cyl(rt, rb, h, m, parent, seg = 18) { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); c.castShadow = true; c.receiveShadow = true; (parent || scene).add(c); return c; }
+function sph(r, m, parent) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), m); s.castShadow = true; (parent || scene).add(s); return s; }
+
+// floor, walls
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), mat(0x6b4a32, { roughness: 0.7 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+for (let i = -6; i <= 6; i++) { const s = box(0.02, 0.003, 10, mat(0x5a3d29), i * 0.55, 0.002, 0); s.castShadow = false; }
+box(14, 5, 0.2, mat(0xc9b79c), 0, 2.5, -3.6);
+box(0.2, 5, 10, mat(0xbfae94), -5.5, 2.5, 1.4);
+box(14, 0.18, 0.06, mat(0xe8dcc6), 0, 0.09, -3.48);
+// window with night sky
+const win = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.5), new THREE.MeshBasicMaterial({ color: 0x1b2a4a }));
+win.position.set(-1.6, 2.4, -3.49); scene.add(win);
+box(2.4, 0.08, 0.1, mat(0xf0e6d2), -1.6, 1.62, -3.45); box(2.4, 0.08, 0.1, mat(0xf0e6d2), -1.6, 3.18, -3.45);
+box(0.08, 1.6, 0.1, mat(0xf0e6d2), -2.78, 2.4, -3.45); box(0.08, 1.6, 0.1, mat(0xf0e6d2), -0.42, 2.4, -3.45); box(0.06, 1.5, 0.08, mat(0xf0e6d2), -1.6, 2.4, -3.45);
+const moon = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), new THREE.MeshBasicMaterial({ color: 0xf5f0d8 })); moon.position.set(-1.05, 2.8, -3.48); scene.add(moon);
+// picture frames
+[[1.4, 2.6, 0.9, 0.65, 0xd98c5f], [2.6, 2.75, 0.6, 0.8, 0x6f9fb3], [3.6, 2.5, 0.7, 0.55, 0xc9b25a]].forEach(([x, y, w, h, c]) => {
+  box(w + 0.1, h + 0.1, 0.05, mat(0x2b2119), x, y, -3.47); box(w, h, 0.06, mat(c, { roughness: 0.6 }), x, y, -3.45);
+});
+// bookshelf left wall
+const shelf = mat(0x4a3324);
+box(0.4, 2.2, 1.6, shelf, -5.15, 1.1, -2.2);
+for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) box(0.24, 0.32 + Math.random() * 0.1, 0.12, mat([0xa34a3a, 0x3d6b8c, 0xd1a54a, 0x5d7d4e, 0x8c5a8a][(r + k) % 5]), -5.05, 0.35 + r * 0.52, -2.85 + k * 0.22);
+// plant
+cyl(0.22, 0.17, 0.4, mat(0xb35a3a), null).position.set(4.3, 0.2, -2.9);
+[[0, 0.75, 0, 0.42], [0.18, 1.05, 0.1, 0.3], [-0.15, 1.0, -0.05, 0.28]].forEach(([x, y, z, r]) => sph(r, mat(0x3f7a45, { roughness: 0.9 })).position.set(4.3 + x, y, -2.9 + z));
+// rug
+const rug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), mat(0x8c3b3b, { roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, 0.6); rug.receiveShadow = true; scene.add(rug);
+const rug2 = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.32, 48), mat(0xe2b45c, { roughness: 1 })); rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 0.015, 0.6); scene.add(rug2);
+
+// sofas
+function sofa(color, x, z, rotY, seats) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
+  const m = mat(color, { roughness: 0.95 }), d = mat(new THREE.Color(color).multiplyScalar(0.8).getHex(), { roughness: 0.95 });
+  const w = seats * 0.95;
+  box(w, 0.32, 0.95, d, 0, 0.2, 0, g);
+  box(w - 0.08, 0.16, 0.85, m, 0, 0.44, 0.04, g);
+  box(w, 0.75, 0.25, d, 0, 0.72, -0.38, g);
+  box(0.22, 0.55, 0.95, d, -w / 2, 0.42, 0, g); box(0.22, 0.55, 0.95, d, w / 2, 0.42, 0, g);
+  for (const sx of [-w / 2 + 0.1, w / 2 - 0.1]) for (const sz of [-0.38, 0.38]) cyl(0.04, 0.03, 0.1, mat(0x2a1d14), g).position.set(sx, 0.02, sz);
+  return g;
+}
+const sofaL = sofa(0x5f7f6b, -2.55, 0.15, 1.2, 2);
+const sofaR = sofa(0x7a5c8c, 2.55, 0.15, -1.2, 2);
+// side lamp
+cyl(0.03, 0.03, 1.5, mat(0x2a2420, { metalness: 0.4 })).position.set(3.5, 0.75, -1.5);
+cyl(0.2, 0.2, 0.03, mat(0x2a2420)).position.set(3.5, 0.01, -1.5);
+const shade = cyl(0.2, 0.33, 0.36, mat(0xf3dfb6, { emissive: 0xffc77a, emissiveIntensity: 0.55 })); shade.position.set(3.5, 1.6, -1.5);
+// coffee mug and phone on the floor? a small side table
+box(0.55, 0.45, 0.55, mat(0x3b2a1e), -3.6, 0.225, -1.4); cyl(0.05, 0.05, 0.1, mat(0xe9e2d6)).position.set(-3.55, 0.5, -1.35);
+
+// lights
+const hemi = new THREE.HemisphereLight(0xffe2bf, 0x2a1a10, 0.42); scene.add(hemi);
+const amb = new THREE.AmbientLight(0xffffff, 0.12); scene.add(amb);
+const lamp = new THREE.PointLight(0xffc477, 1.25, 12, 1.6); lamp.position.set(3.5, 1.7, -1.3); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); scene.add(lamp);
+const key = new THREE.DirectionalLight(0xffe9cf, 0.55); key.position.set(-2, 6, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(key);
+const moonLight = new THREE.PointLight(0x7f9cff, 0.35, 8); moonLight.position.set(-1.6, 2.4, -2.6); scene.add(moonLight);
+
+// people
+const SKIN = [0xf0c4a0, 0xd9a07a, 0xf3cfae];
+function person(o) {
+  const s = o.scale || 1;
+  const g = new THREE.Group(); scene.add(g);
+  const body = new THREE.Group(); g.add(body);
+  const shirt = mat(o.shirt), pants = mat(o.pants), skin = mat(o.skin, { roughness: 0.7 }), hair = mat(o.hair, { roughness: 0.9 });
+  const torso = cyl(0.25 * s, 0.3 * s, 0.68 * s, shirt, body); torso.position.y = 0.46 * s;
+  const neck = cyl(0.08 * s, 0.09 * s, 0.12 * s, skin, body); neck.position.y = 0.84 * s;
+  const head = new THREE.Group(); head.position.y = 1.02 * s; body.add(head);
+  sph(0.2 * s, skin, head);
+  const h1 = sph(0.215 * s, hair, head); h1.scale.set(1, 0.85, 1); h1.position.set(0, 0.05 * s, -0.03 * s);
+  if (o.long) { const h2 = box(0.4 * s, 0.42 * s, 0.14 * s, hair, 0, -0.12 * s, -0.12 * s, head); }
+  const eyeM = mat(0x1a1410);
+  for (const ex of [-0.07, 0.07]) { const e = sph(0.022 * s, eyeM, head); e.position.set(ex * s, 0.02 * s, 0.185 * s); e.castShadow = false; }
+  // legs (sitting): thighs forward, shins down
+  for (const lx of [-0.13, 0.13]) {
+    const th = cyl(0.1 * s, 0.11 * s, 0.48 * s, pants, g); th.rotation.x = Math.PI / 2; th.position.set(lx * s, 0.1 * s, 0.22 * s);
+    if (o.crossLegged) { th.rotation.z = lx > 0 ? -0.9 : 0.9; th.position.set(lx * 0.5 * s, 0.08 * s, 0.2 * s); continue; }
+    const sh = cyl(0.085 * s, 0.08 * s, 0.48 * s, pants, g); sh.position.set(lx * s, -0.13 * s, 0.46 * s);
+    const ft = box(0.13 * s, 0.07 * s, 0.24 * s, mat(0x2a2420), lx * s, -0.38 * s, 0.52 * s, g);
+  }
+  // arms
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const p = new THREE.Group(); p.position.set(side * 0.32 * s, 0.74 * s, 0); body.add(p);
+    const up = cyl(0.07 * s, 0.065 * s, 0.5 * s, shirt, p); up.position.y = -0.25 * s;
+    const hand = sph(0.065 * s, skin, p); hand.position.y = -0.53 * s;
+    arms.push(p);
+  }
+  return { g, body, head, arms, s };
+}
+const character = {
+  Hannah: person({ shirt: 0x3f9a78, pants: 0x3a3f58, skin: SKIN[0], hair: 0x8a3b1f, long: true }),
+  Mark: person({ shirt: 0x34528f, pants: 0x4a4038, skin: SKIN[1], hair: 0x2a1c14 }),
+  Toby: person({ shirt: 0xf2c230, pants: 0x3f6fb0, skin: SKIN[2], hair: 0x6b4423, scale: 0.58, crossLegged: true })
+};
+// seat the adults on the sofas (seat surface ~0.52 high)
+function seat(c, sofaG, dx) {
+  sofaG.updateMatrixWorld(true); const p = new THREE.Vector3(dx, 0.52, 0.02); sofaG.localToWorld(p);
+  c.g.position.copy(p); c.g.rotation.y = sofaG.rotation.y;
+}
+seat(character.Hannah, sofaL, 0.0);
+seat(character.Mark, sofaR, 0.0);
+character.Toby.g.position.set(0, 0.05, 0.75); character.Toby.g.rotation.y = 0.15;
+
+// Toby's drawing paper + crayons
+const pc = document.createElement("canvas"); pc.width = 256; pc.height = 180;
+(function drawPaper() {
+  const c = pc.getContext("2d");
+  c.fillStyle = "#fffdf6"; c.fillRect(0, 0, 256, 180);
+  c.lineCap = "round"; c.lineWidth = 5;
+  c.strokeStyle = "#f2b705"; c.beginPath(); c.arc(220, 32, 18, 0, 7); c.stroke();
+  for (let a = 0; a < 8; a++) { c.beginPath(); c.moveTo(220 + Math.cos(a) * 24, 32 + Math.sin(a) * 24); c.lineTo(220 + Math.cos(a) * 34, 32 + Math.sin(a) * 34); c.stroke(); }
+  c.strokeStyle = "#2f8f4e"; c.beginPath(); c.moveTo(0, 165); c.lineTo(256, 160); c.stroke();
+  const fig = (x, h, col) => { c.strokeStyle = col; c.beginPath(); c.arc(x, 160 - h, 11, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x, 149 - h + 22); c.lineTo(x, 145); c.moveTo(x, 145); c.lineTo(x - 10, 160); c.moveTo(x, 145); c.lineTo(x + 10, 160); c.moveTo(x - 16, 135 - h + 50); c.lineTo(x + 16, 135 - h + 50); c.stroke(); };
+  fig(60, 85, "#c0392b"); fig(118, 55, "#e67e22"); fig(176, 90, "#2c6fbb");
+  c.strokeStyle = "#e74c3c"; c.lineWidth = 3; [[70, 95], [128, 66], [186, 100]].forEach(([x, y]) => { c.beginPath(); c.arc(x - 10, y - 10, 4, 0.2, 2.9); c.stroke(); });
+})();
+const paperTex = new THREE.CanvasTexture(pc); paperTex.encoding = THREE.sRGBEncoding;
+const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.44), new THREE.MeshStandardMaterial({ map: paperTex, roughness: 1 }));
+paper.rotation.x = -Math.PI / 2; paper.rotation.z = -0.15; paper.position.set(0.05, 0.022, 1.18); paper.receiveShadow = true; scene.add(paper);
+[0xe74c3c, 0x2c6fbb, 0x27ae60, 0x8e44ad, 0xf39c12].forEach((c, i) => {
+  const k = cyl(0.016, 0.016, 0.16, mat(c, { roughness: 0.5 }), null, 8); k.rotation.z = Math.PI / 2; k.rotation.y = i * 0.6; k.position.set(-0.45 + i * 0.05, 0.03, 1.25 + (i % 2) * 0.07);
+});
+const bunny = new THREE.Group(); bunny.position.set(0.5, 0.02, 1.0); scene.add(bunny);
+sph(0.09, mat(0xd9d2c5), bunny).position.y = 0.09; sph(0.065, mat(0xd9d2c5), bunny).position.set(0, 0.2, 0.02);
+for (const ex of [-0.025, 0.025]) { const e = cyl(0.015, 0.02, 0.12, mat(0xd9d2c5), bunny, 8); e.position.set(ex, 0.3, 0); }
+
+/* ---------------- Camera, drag, resize ---------------- */
+let yaw = 0, yawTarget = 0, dragX = null;
+renderer.domElement.addEventListener("pointerdown", e => { dragX = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener("pointermove", e => { if (dragX === null) return; yawTarget = clamp(yawTarget - (e.clientX - dragX) * 0.005, -0.6, 0.6); dragX = e.clientX; });
+renderer.domElement.addEventListener("pointerup", () => { dragX = null; });
+renderer.domElement.addEventListener("pointercancel", () => { dragX = null; });
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w / h < 0.9 ? 62 : w / h < 1.4 ? 50 : 42;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+/* ---------------- Animation loop ---------------- */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let speakingWho = null;
+const warm = new THREE.Color(0xffe2bf), hot = new THREE.Color(0xff8a70), tmpC = new THREE.Color();
+const tmpV = new THREE.Vector3();
+const headOffset = { Hannah: 0.42, Mark: 0.42, Toby: 0.3 };
+const clockEl = $("clock"); let minutes = 21 * 60 + 40, lastMin = performance.now();
+
+function placeBubble(who, W, H) {
+  const c = character[who], b = bubbles[who];
+  c.head.getWorldPosition(tmpV); tmpV.y += headOffset[who];
+  tmpV.project(camera);
+  let x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H;
+  const bw = b.offsetWidth, bh = b.offsetHeight, m = 8;
+  const cx = clamp(x, bw / 2 + m, W - bw / 2 - m), cy = clamp(y, bh + m + (who === "Toby" ? 0 : 26), H - m);
+  b.style.left = cx + "px"; b.style.top = cy + "px";
+  b.style.setProperty("--tail", clamp(50 + (x - cx) / bw * 100, 14, 86) + "%");
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const t = now / 1000, heat = S.heat, lv = level(heat);
+  // typewriter
+  if (typing.who) {
+    const n = Math.floor((now - typing.start) / (24 / S.speed));
+    const p = bubbles[typing.who].querySelector("p");
+    const txt = typing.text.slice(0, n);
+    if (p.textContent !== txt) p.textContent = txt;
+    if (n >= typing.text.length) typing.who = null;
+  }
+  // characters
+  for (const who of ["Hannah", "Mark"]) {
+    const c = character[who], speaking = speakingWho === who && S.lastWho === who;
+    const lean = speaking ? 0.1 + heat * 0.0025 : (heat > 65 ? -0.08 : 0);
+    c.body.rotation.x += (lean - c.body.rotation.x) * 0.08;
+    c.head.rotation.x = speaking && !reduce ? Math.sin(t * 9) * (0.04 + heat * 0.0008) : c.head.rotation.x * 0.9;
+    c.head.rotation.y = (who === "Hannah" ? -0.2 : 0.2) * (speaking ? 0.3 : 1) + (S.lastWho === "Toby" ? (who === "Hannah" ? 0.6 : -0.6) : 0);
+    const amp = speaking ? 0.25 + heat * 0.006 : 0;
+    c.arms.forEach((a, i) => {
+      let rx, rz;
+      if (speaking) { rx = -0.9 - Math.sin(t * (5 + heat * 0.05) + i * 1.7) * amp; rz = (i ? -1 : 1) * 0.15; }
+      else if (heat > 62) { rx = -1.25; rz = (i ? 1 : -1) * 0.75; }       // arms crossed
+      else { rx = -0.55; rz = (i ? -1 : 1) * 0.08; }                       // hands on lap
+      a.rotation.x += (rx - a.rotation.x) * 0.12; a.rotation.z += (rz - a.rotation.z) * 0.12;
+    });
+    c.body.position.y = Math.sin(t * 1.4 + (who === "Mark" ? 1 : 0)) * 0.006;
+  }
+  const tb = character.Toby, tSpeaking = S.lastWho === "Toby" && speakingWho === "Toby";
+  const [la, ra] = tb.arms;
+  if (tSpeaking) {
+    ra.rotation.x += ((-2.4 + Math.sin(t * 6) * 0.15) - ra.rotation.x) * 0.1; la.rotation.x += (-0.6 - la.rotation.x) * 0.1;
+    tb.head.rotation.x += (-0.35 - tb.head.rotation.x) * 0.1;
+  } else {
+    ra.rotation.x += ((-1.15 + (reduce ? 0 : Math.sin(t * 7) * 0.12)) - ra.rotation.x) * 0.15; ra.rotation.z = reduce ? 0 : Math.cos(t * 7) * 0.12;
+    la.rotation.x += (-0.9 - la.rotation.x) * 0.1;
+    const look = heat > 55 ? (Math.sin(t * 0.7) > 0 ? 0.7 : -0.7) * 0.6 : 0;
+    tb.head.rotation.y += (look - tb.head.rotation.y) * 0.05;
+    tb.head.rotation.x += ((heat > 55 ? -0.1 : 0.35) - tb.head.rotation.x) * 0.05;
+  }
+  // light & mood
+  tmpC.copy(warm).lerp(hot, clamp((heat - 40) / 60, 0, 1));
+  hemi.color.copy(tmpC); lamp.color.copy(tmpC);
+  stage.style.setProperty("--heat-alpha", (clamp((heat - 45) / 55, 0, 1) * 0.42).toFixed(3));
+  // camera
+  yaw += (yawTarget - yaw) * 0.08;
+  const sway = reduce ? 0 : Math.sin(t * 0.15) * 0.06, shake = (!reduce && lv === 4) ? 0.02 : 0;
+  const R = 7.4, a = yaw + sway;
+  camera.position.set(Math.sin(a) * R + (Math.random() - .5) * shake, 3.3 + (Math.random() - .5) * shake, Math.cos(a) * R + 0.6);
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+  // bubbles
+  const W = stage.clientWidth, H = stage.clientHeight;
+  for (const who in bubbles) if (!bubbles[who].classList.contains("empty")) placeBubble(who, W, H);
+  // meters
+  drawMeter(meters.h, S.load.Hannah, now, $("v-h"));
+  drawMeter(meters.m, S.load.Mark, now, $("v-m"));
+  drawMeter(meters.r, heat, now, $("v-r"));
+  $("status").textContent = LEVEL_NAMES[lv];
+  $("status").style.color = lv >= 4 ? "var(--led-r)" : lv >= 2 ? "var(--led-y)" : "var(--led-g)";
+  // clock
+  if (S.playing && now - lastMin > 9000) { lastMin = now; minutes++; const h = Math.floor(minutes / 60) % 24, m = minutes % 60; clockEl.textContent = `TUE ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`; }
+}
+requestAnimationFrame(frame);
+setTimeout(step, 700);
+})();
+</script>
+</body></html>
